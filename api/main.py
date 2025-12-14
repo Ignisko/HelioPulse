@@ -5,6 +5,7 @@ import os
 from datetime import datetime, timedelta
 from typing import List, Optional
 
+import numpy as np
 import psycopg2
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -159,23 +160,17 @@ def get_anomalies(hours: Optional[int] = 24):
         if not records:
             return []
         
-        # Calculate statistics for anomaly detection
-        angles = [r[1] for r in records]
-        luxes = [r[2] for r in records]
-        voltages = [r[3] for r in records]
-        temps = [r[4] for r in records]
+        # Calculate statistics for anomaly detection using numpy
+        angles = np.array([r[1] for r in records])
+        luxes = np.array([r[2] for r in records])
+        voltages = np.array([r[3] for r in records])
+        temps = np.array([r[4] for r in records])
         
-        def mean(values):
-            return sum(values) / len(values) if values else 0
-        
-        def std(values):
-            m = mean(values)
-            return (sum((x - m) ** 2 for x in values) / len(values)) ** 0.5 if values else 0
-        
-        angle_mean, angle_std = mean(angles), std(angles)
-        lux_mean, lux_std = mean(luxes), std(luxes)
-        voltage_mean, voltage_std = mean(voltages), std(voltages)
-        temp_mean, temp_std = mean(temps), std(temps)
+        # Use numpy for efficient statistical calculations
+        angle_mean, angle_std = np.mean(angles), np.std(angles)
+        lux_mean, lux_std = np.mean(luxes), np.std(luxes)
+        voltage_mean, voltage_std = np.mean(voltages), np.std(voltages)
+        temp_mean, temp_std = np.mean(temps), np.std(temps)
         
         anomalies = []
         threshold = 2.5  # 2.5 standard deviations
